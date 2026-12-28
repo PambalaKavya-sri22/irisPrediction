@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Iris Flower Prediction</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', path='style.css') }}">
+</head>
+
+<body>
+
+    <div class="container">
+
+        <div class="header">
+            <div class="flower-icon">🌸</div>
+            <h1>Iris Flower Prediction</h1>
+            <p>Machine Learning Based Flower Classification</p>
+        </div>
+
+        <form action="/predict" method="POST">
+
+            <div class="form-grid">
+
+                <div class="input-group">
+                    <label>Sepal Length (cm)</label>
+                    <input
+                        type="number"
+                        name="sepal_length"
+                        step="any"
+                        min="0"
+                        placeholder="e.g. 5.1"
+                        required>
+                </div>
+
+                <div class="input-group">
+                    <label>Sepal Width (cm)</label>
+                    <input
+                        type="number"
+                        name="sepal_width"
+                        step="any"
+                        min="0"
+                        placeholder="e.g. 3.5"
+                        required>
+                </div>
+
+                <div class="input-group">
+                    <label>Petal Length (cm)</label>
+                    <input
+                        type="number"
+                        name="petal_length"
+                        step="any"
+                        min="0"
+                        placeholder="e.g. 1.4"
+                        required>
+                </div>
+
+                <div class="input-group">
+                    <label>Petal Width (cm)</label>
+                    <input
+                        type="number"
+                        name="petal_width"
+                        step="any"
+                        min="0"
+                        placeholder="e.g. 0.2"
+                        required>
+                </div>
+
+            </div>
+
+            <button type="submit">
+                Predict Flower
+            </button>
+
+        </form>
+
+        {% if prediction %}
+        <div class="result">
+            <span>🌺</span>
+            <h2>Prediction Result</h2>
+            <h3>{{ prediction }}</h3>
+            <p>Your Iris flower has been classified successfully!</p>
+        </div>
+        {% endif %}
+
+        {% if error %}
+        <div class="error">
+            {{ error }}
+        </div>
+        {% endif %}
+
+        <footer>
+            Powered by FastAPI & Machine Learning
+        </footer>
+
+    </div>
+
+</body>
+</html>

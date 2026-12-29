@@ -1,25 +1,23 @@
 import joblib
-import pickle
 import numpy as np
 
 from pathlib import Path
-from urllib.parse import parse_qs
-
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, Form
 from fastapi.responses import HTMLResponse
-from fastapi.templating import Jinja2Templates
 from fastapi.staticfiles import StaticFiles
+from fastapi.templating import Jinja2Templates
 
-main = FastAPI(title="Iris Flower Prediction")
+app = FastAPI()
 
 BASE_DIR = Path(__file__).resolve().parent
 
-# Load trained ML model
-pipeline=joblib.load(BASE_DIR / "iris.pipeline.pkl")
+# Load model
+model = joblib.load(BASE_DIR / "iris.pipeline.pkl")
+templates = Jinja2Templates(
+    directory=str(BASE_DIR / "templates")
+)
 
-templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
-
-main.mount(
+app.mount(
     "/static",
     StaticFiles(directory=str(BASE_DIR / "static")),
     name="static"
@@ -32,61 +30,55 @@ flower_names = {
 }
 
 
-@main.get("/", response_class=HTMLResponse)
+@app.get("/", response_class=HTMLResponse)
 async def home(request: Request):
     return templates.TemplateResponse(
-        "index.html",
-        {"request": request, "prediction": None, "error": None}
+        request=request,
+        name="index.html",
+        context={
+            "prediction": None,
+            "error": None
+        }
     )
 
 
-@main.post("/predict", response_class=HTMLResponse)
-async def predict(request: Request):
+@app.post("/predict", response_class=HTMLResponse)
+async def predict(
+    request: Request,
+    sepal_length: float = Form(...),
+    sepal_width: float = Form(...),
+    petal_length: float = Form(...),
+    petal_width: float = Form(...)
+):
     try:
-        body = (await request.body()).decode("utf-8")
-        data = parse_qs(body)
+        features = np.array([[
+            sepal_length,
+            sepal_width,
+            petal_length,
+            petal_width
+        ]])
 
-        features = [
-            float(data["sepal_length"][0]),
-            float(data["sepal_width"][0]),
-            float(data["petal_length"][0]),
-            float(data["petal_width"][0])
-        ]
+        result = model.predict(features)[0]
 
-        input_data = np.array([features])
-
-        result = model.predict(input_data)[0]
-
-        # Convert prediction into flower name
         prediction = flower_names.get(
             int(result), str(result)
         )
 
         return templates.TemplateResponse(
-            "index.html",
-            {
-                "request": request,
+            request=request,
+            name="index.html",
+            context={
                 "prediction": prediction,
                 "error": None
             }
         )
 
-    except (ValueError, KeyError, IndexError):
+    except Exception as e:
         return templates.TemplateResponse(
-            "index.html",
-            {
-                "request": request,
+            request=request,
+            name="index.html",
+            context={
                 "prediction": None,
-                "error": "Please enter valid numerical values."
-            }
-        )
-
-    except Exception:
-        return templates.TemplateResponse(
-            "index.html",
-            {
-                "request": request,
-                "prediction": None,
-                "error": "Prediction failed. Please check your model."
+                "error": f"Prediction error: {str(e)}"
             }
         )
